@@ -17,39 +17,51 @@ const routes: RouteRecordRaw[] = [
         path: 'dashboard',
         name: 'Dashboard',
         component: () => import('@/views/dashboard/index.vue'),
-        meta: { title: '运营概览', permission: 'dashboard:view' },
+        meta: { title: '运营概览' },
       },
       {
-        path: 'merchants',
-        name: 'Merchants',
-        component: () => import('@/views/merchants/index.vue'),
-        meta: { title: '商户管理', permission: 'merchant:view' },
+        path: 'matches',
+        name: 'Matches',
+        component: () => import('@/views/matches/index.vue'),
+        meta: { title: '对局数据' },
       },
       {
-        path: 'orders',
-        name: 'Orders',
-        component: () => import('@/views/orders/index.vue'),
-        meta: { title: '订单管理', permission: 'order:view' },
+        path: 'matches/:matchId',
+        name: 'MatchDetail',
+        component: () => import('@/views/matches/detail.vue'),
+        meta: { title: '对局详情' },
       },
       {
-        path: 'inventory',
-        name: 'Inventory',
-        component: () => import('@/views/inventory/index.vue'),
-        meta: { title: '库存管理', permission: 'inventory:view' },
+        path: 'viewers',
+        name: 'Viewers',
+        component: () => import('@/views/viewers/index.vue'),
+        meta: { title: '观众数据' },
       },
       {
-        path: 'settings',
-        name: 'Settings',
-        component: () => import('@/views/settings/index.vue'),
-        meta: { title: '系统设置', permission: 'settings:view' },
+        path: 'viewers/:openid',
+        name: 'ViewerDetail',
+        component: () => import('@/views/viewers/detail.vue'),
+        meta: { title: '观众详情' },
+      },
+      {
+        path: 'points',
+        name: 'Points',
+        component: () => import('@/views/points/index.vue'),
+        meta: { title: '积分补发' },
+      },
+      {
+        path: 'gifts',
+        name: 'Gifts',
+        component: () => import('@/views/gifts/index.vue'),
+        meta: { title: '礼物补录' },
+      },
+      {
+        path: 'operations',
+        name: 'Operations',
+        component: () => import('@/views/operations/index.vue'),
+        meta: { title: '操作日志' },
       },
     ],
-  },
-  {
-    path: '/403',
-    name: 'Forbidden',
-    component: () => import('@/views/error/403.vue'),
-    meta: { public: true, title: '无权访问' },
   },
   {
     path: '/:pathMatch(.*)*',
@@ -66,27 +78,18 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   const auth = useAuthStore()
-
   if (to.meta.public) {
-    if (to.path === '/login' && auth.isLoggedIn) {
-      return '/'
-    }
+    if (to.path === '/login' && auth.isLoggedIn) return '/'
     return true
   }
-
   if (!auth.isLoggedIn) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
-
-  if (to.meta.permission && !auth.hasPermission(to.meta.permission as string)) {
-    return '/403'
-  }
-
   return true
 })
 
 router.afterEach((to) => {
-  document.title = `${to.meta.title || '管理后台'} · PeiSong`
+  document.title = `${to.meta.title || '运营后台'} · 古墓夺宝`
 })
 
 export default router

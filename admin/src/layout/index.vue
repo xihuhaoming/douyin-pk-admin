@@ -2,10 +2,10 @@
   <div class="layout">
     <aside class="sidebar">
       <div class="brand" @click="router.push('/dashboard')">
-        <span class="brand-mark">P</span>
-        <span class="brand-name">PeiSong</span>
+        <span class="brand-mark">古</span>
+        <span class="brand-name">古墓夺宝</span>
       </div>
-      <div class="brand-sub">建材进销存</div>
+      <div class="brand-sub">直播互动运营后台</div>
 
       <nav class="nav">
         <router-link
@@ -22,41 +22,30 @@
 
       <div class="sidebar-footer">
         <span class="footer-dot" />
-        <span>系统运行正常</span>
+        <span>数据来自 douyin_pk</span>
       </div>
     </aside>
 
     <div class="main">
       <header class="topbar">
         <div class="breadcrumb">
-          <span>管理后台</span>
+          <span>运营后台</span>
           <span class="sep">/</span>
           <span class="current">{{ currentTitle }}</span>
         </div>
 
-        <div class="top-actions">
-          <button class="icon-btn" type="button" title="帮助">
-            <el-icon><QuestionFilled /></el-icon>
-          </button>
-          <button class="icon-btn" type="button" title="通知">
-            <el-icon><Bell /></el-icon>
-            <span class="badge" />
-          </button>
-
-          <el-dropdown trigger="click" @command="handleCommand">
-            <div class="user-chip">
-              <span class="user-avatar">A</span>
-              <span class="user-name">{{ auth.user?.displayName || '管理员' }}</span>
-              <el-icon><ArrowDown /></el-icon>
-            </div>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item command="profile">个人资料</el-dropdown-item>
-                <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
-        </div>
+        <el-dropdown trigger="click" @command="handleCommand">
+          <div class="user-chip">
+            <span class="user-avatar">A</span>
+            <span class="user-name">{{ auth.displayName }}</span>
+            <el-icon><ArrowDown /></el-icon>
+          </div>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
       </header>
 
       <main class="content">
@@ -72,13 +61,12 @@ import { useRoute, useRouter } from 'vue-router'
 import type { Component } from 'vue'
 import {
   ArrowDown,
-  Bell,
-  Box,
+  DataAnalysis,
+  Present,
   HomeFilled,
-  QuestionFilled,
-  Setting,
-  Shop,
+  List,
   Tickets,
+  User,
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 
@@ -94,10 +82,11 @@ const auth = useAuthStore()
 
 const navItems: NavItem[] = [
   { label: '运营概览', path: '/dashboard', icon: HomeFilled },
-  { label: '商户管理', path: '/merchants', icon: Shop },
-  { label: '订单管理', path: '/orders', icon: Tickets },
-  { label: '库存管理', path: '/inventory', icon: Box },
-  { label: '系统设置', path: '/settings', icon: Setting },
+  { label: '对局数据', path: '/matches', icon: Tickets },
+  { label: '观众数据', path: '/viewers', icon: User },
+  { label: '积分补发', path: '/points', icon: DataAnalysis },
+  { label: '礼物补录', path: '/gifts', icon: Present },
+  { label: '操作日志', path: '/operations', icon: List },
 ]
 
 const currentTitle = computed(() => (route.meta.title as string) || '运营概览')
@@ -121,7 +110,7 @@ function handleCommand(command: string) {
   display: flex;
   flex: none;
   flex-direction: column;
-  width: 248px;
+  width: 232px;
   height: 100vh;
   padding: 24px 16px 18px;
   background: #ffffff;
@@ -142,19 +131,18 @@ function handleCommand(command: string) {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   background: #1f2233;
-  color: #ffd9d1;
+  color: #ffd9a0;
   border-radius: 8px;
   font-size: 15px;
   font-weight: 800;
 }
 
 .brand-name {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 800;
-  letter-spacing: -0.4px;
   color: #111827;
 }
 
@@ -178,7 +166,6 @@ function handleCommand(command: string) {
   border-radius: 8px;
   color: #6b7280;
   font-size: 14px;
-  transition: background 0.15s, color 0.15s;
 }
 
 .nav-item:hover {
@@ -211,7 +198,6 @@ function handleCommand(command: string) {
   height: 7px;
   background: #22c55e;
   border-radius: 50%;
-  box-shadow: 0 0 0 3px #dcfce7;
 }
 
 .main {
@@ -252,41 +238,6 @@ function handleCommand(command: string) {
   color: #d1d5db;
 }
 
-.top-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.icon-btn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: none;
-  background: transparent;
-  border-radius: 8px;
-  color: #6b7280;
-  cursor: pointer;
-}
-
-.icon-btn:hover {
-  background: #f7f8fa;
-  color: #111827;
-}
-
-.badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 6px;
-  height: 6px;
-  background: #ff5f5b;
-  border-radius: 50%;
-}
-
 .user-chip {
   display: flex;
   align-items: center;
@@ -297,10 +248,6 @@ function handleCommand(command: string) {
   color: #111827;
 }
 
-.user-chip:hover {
-  background: #f7f8fa;
-}
-
 .user-avatar {
   display: flex;
   align-items: center;
@@ -308,7 +255,7 @@ function handleCommand(command: string) {
   width: 30px;
   height: 30px;
   background: #1f2233;
-  color: #ffd9d1;
+  color: #ffd9a0;
   border-radius: 50%;
   font-size: 12px;
   font-weight: 700;
@@ -326,10 +273,6 @@ function handleCommand(command: string) {
 @media (max-width: 900px) {
   .sidebar {
     display: none;
-  }
-
-  .topbar {
-    padding: 0 16px;
   }
 
   .content {

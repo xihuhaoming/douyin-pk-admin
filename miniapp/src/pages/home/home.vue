@@ -23,6 +23,7 @@
 
     <view class="content" :class="{ collapsed }">
       <view class="notice-card" @click="goOrders">
+        <image class="notice-icon" src="/static/notice-truck.svg" mode="aspectFit" />
         <view class="notice-info">
           <view class="notice-title">今日 6 单待配送</view>
           <view class="notice-sub">出发前核对货物与收货地址</view>
@@ -39,7 +40,9 @@
             :key="item.label"
             @click="handleQuick(item)"
           >
-            <view class="quick-icon">{{ item.icon }}</view>
+            <view class="quick-icon">
+              <image class="quick-icon-img" :src="item.icon" mode="aspectFit" />
+            </view>
             <text class="quick-label">{{ item.label }}</text>
           </view>
         </view>
@@ -122,10 +125,10 @@ const stats = [
 ]
 
 const quickActions: QuickAction[] = [
-  { icon: '📦', label: '我的订单', url: '/pages/orders/orders' },
-  { icon: '🏬', label: '随身库存', url: '/pages/inventory/inventory' },
-  { icon: '🖨️', label: '打印送货单' },
-  { icon: '👤', label: '个人中心', url: '/pages/profile/profile' },
+  { icon: '/static/quick-order.svg', label: '我的订单', url: '/pages/orders/orders' },
+  { icon: '/static/quick-stock.svg', label: '随身库存', url: '/pages/inventory/inventory' },
+  { icon: '/static/menu-printer.svg', label: '打印送货单' },
+  { icon: '/static/menu-user.svg', label: '个人中心', url: '/pages/profile/profile' },
 ]
 
 const orders: DeliveryOrder[] = [
@@ -355,6 +358,17 @@ function goOrders() {
   box-shadow: 0 16rpx 36rpx rgba(255, 180, 0, 0.28);
 }
 
+.notice-icon {
+  flex: none;
+  width: 64rpx;
+  height: 64rpx;
+  margin-right: 20rpx;
+}
+
+.notice-info {
+  flex: 1;
+}
+
 .notice-title {
   font-size: 30rpx;
   font-weight: 900;
@@ -420,11 +434,13 @@ function goOrders() {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 72rpx;
-  height: 72rpx;
-  background: #fff1bf;
-  border-radius: 20rpx;
-  font-size: 34rpx;
+  width: 52rpx;
+  height: 52rpx;
+}
+
+.quick-icon-img {
+  width: 52rpx;
+  height: 52rpx;
 }
 
 .quick-label {

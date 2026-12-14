@@ -2,42 +2,33 @@
   <div class="login-page">
     <section class="brand-panel">
       <div class="brand-top">
-        <div class="brand-mark">P</div>
-        <div class="brand-name">PeiSong</div>
+        <div class="brand-mark">古</div>
+        <div class="brand-name">古墓夺宝</div>
       </div>
 
       <div class="brand-copy">
-        <h1>建材进销存<br />管理后台</h1>
-        <p>多商户 · 开单 · 库存 · 配送，一套系统管清楚。</p>
+        <h1>直播互动<br />运营后台</h1>
+        <p>对局数据、观众资料、积分补发与礼物补录，一套系统查清楚。</p>
       </div>
 
-      <div class="mascot">🐶</div>
-      <div class="brand-footer">© 2026 PeiSong</div>
+      <div class="mascot">🏺</div>
+      <div class="brand-footer">© 2026 古墓夺宝</div>
     </section>
 
     <section class="form-panel">
       <div class="form-card">
         <div class="form-head">
           <h2>登录管理后台</h2>
-          <p>使用管理员账号进入工作台</p>
+          <p>输入后台访问 Token（PK_ADMIN_TOKEN）</p>
         </div>
 
-        <el-form
-          ref="formRef"
-          :model="form"
-          :rules="rules"
-          label-position="top"
-          @submit.prevent
-        >
-          <el-form-item label="账号" prop="username">
-            <el-input v-model="form.username" placeholder="请输入账号" size="large" />
-          </el-form-item>
-          <el-form-item label="密码" prop="password">
+        <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent>
+          <el-form-item label="访问 Token" prop="token">
             <el-input
-              v-model="form.password"
+              v-model="form.token"
               type="password"
               show-password
-              placeholder="请输入密码"
+              placeholder="请输入后台 Token"
               size="large"
               @keyup.enter="handleLogin"
             />
@@ -55,7 +46,7 @@
         </el-form>
 
         <div class="demo-hint">
-          演示账号：<strong>admin</strong> / <strong>123456</strong>
+          Token 由后端环境变量 <strong>PK_ADMIN_TOKEN</strong> 配置；未配置时后台接口全部拒绝。
         </div>
       </div>
     </section>
@@ -75,33 +66,25 @@ const auth = useAuthStore()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
 
-const form = reactive({
-  username: 'admin',
-  password: '123456',
-})
+const form = reactive({ token: '' })
 
 const rules: FormRules = {
-  username: [{ required: true, message: '请输入账号', trigger: 'blur' }],
-  password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
+  token: [{ required: true, message: '请输入 Token', trigger: 'blur' }],
 }
 
 async function handleLogin() {
   if (!formRef.value) return
-
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
 
   loading.value = true
   try {
-    await auth.login(form)
+    await auth.login(form.token)
     ElMessage.success('登录成功')
-
     const redirect =
-      typeof route.query.redirect === 'string' &&
-      route.query.redirect.startsWith('/')
+      typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/')
         ? route.query.redirect
         : '/'
-
     router.replace(redirect)
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '登录失败')
@@ -126,8 +109,8 @@ async function handleLogin() {
   max-width: 620px;
   padding: 48px 56px;
   overflow: hidden;
-  background: linear-gradient(160deg, #ff5f5b 0%, #ff8a7a 55%, #ffd9d1 100%);
-  color: #fff9f3;
+  background: linear-gradient(160deg, #2b1d16 0%, #6b3f2a 55%, #c08b52 100%);
+  color: #fff6e8;
 }
 
 .brand-top {
@@ -142,8 +125,8 @@ async function handleLogin() {
   justify-content: center;
   width: 34px;
   height: 34px;
-  background: #1f2233;
-  color: #ffd9d1;
+  background: #fff6e8;
+  color: #2b1d16;
   border-radius: 9px;
   font-weight: 800;
 }
@@ -151,7 +134,6 @@ async function handleLogin() {
 .brand-name {
   font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.4px;
 }
 
 .brand-copy {
@@ -162,7 +144,6 @@ async function handleLogin() {
   margin: 0;
   font-size: 48px;
   line-height: 1.12;
-  letter-spacing: -1.5px;
 }
 
 .brand-copy p {
@@ -182,11 +163,10 @@ async function handleLogin() {
   justify-content: center;
   width: 220px;
   height: 220px;
-  background: rgba(255, 249, 243, 0.18);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 246, 232, 0.14);
+  border: 1px solid rgba(255, 246, 232, 0.24);
   border-radius: 50%;
-  font-size: 120px;
-  backdrop-filter: blur(4px);
+  font-size: 110px;
 }
 
 .brand-footer {
@@ -212,7 +192,6 @@ async function handleLogin() {
   margin: 0;
   font-size: 28px;
   font-weight: 800;
-  letter-spacing: -0.5px;
   color: #111827;
 }
 
@@ -246,10 +225,6 @@ async function handleLogin() {
 @media (max-width: 900px) {
   .brand-panel {
     display: none;
-  }
-
-  .form-panel {
-    padding: 24px;
   }
 }
 </style>

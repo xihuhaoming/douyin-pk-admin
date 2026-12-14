@@ -1,113 +1,50 @@
-# 建材进销存 SaaS（MVP）
+# 古墓夺宝运营后台
 
-## 目录结构
+基于 `douyin_pk` 游戏服务使用的 MySQL / Redis 数据，提供对局与观众查询、积分补发、礼物补录和操作审计。
+
+## 目录
 
 ```text
-pei_song/
-├── backend/              # Java Spring Boot 后端
-│   ├── pom.xml
-│   └── src/
-├── admin/                # 商家管理后台（Vue 3 + Element Plus）
-│   ├── package.json
-│   └── src/
-├── miniapp/              # 配送员端（uni-app + Vue 3 + wot-design-uni）
-│   ├── package.json
-│   └── src/
-├── docker-compose.yml    # 本地 MySQL（宿主机 3307）
-└── README.md
+douyin_pk_admin/
+├── backend/      # Spring Boot 3.2 后端，直连 douyin_pk 库与同一个 Redis
+├── admin/        # Vue 3 + Element Plus 管理后台
+└── miniapp/      # 原模板遗留目录，本项目未使用
 ```
 
-## 当前范围
+## 配置
 
-- 后端：Spring Boot 3.2 + MyBatis-Plus + MySQL 8 + Flyway
-- 后端已实现：商户基础 CRUD、统一响应、参数校验、全局异常、CORS
-- 管理后台：登录、运营概览、商户、订单、库存、系统设置、403/404
-- 配送员端：登录、首页、订单、库存、我的
-- 暂未包含：登录鉴权接口、多租户拦截、商品/客户、库存流水、订单接口、打印
+后端读取环境变量（或在 `backend/.env.properties` 本地配置，该文件已被 git 忽略）：
 
-## 环境要求
-
-- JDK 17
-- Maven 3.9+
-- Docker
-
-## 启动后端
-
-```bash
-# 1. 在项目根目录启动 MySQL（宿主机 3307，避免和已有 3306 冲突）
-docker compose up -d --wait
-
-# 2. 进入后端目录，用 JDK 17 启动
-cd backend
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17
-mvn spring-boot:run
-```
-
-默认端口是 `8081`（本机 8080 已被其他应用占用）。如果 8080 空闲，可以这样切回：
-
-```bash
-SERVER_PORT=8080 mvn spring-boot:run
-```
-
-## 启动管理后台
-
-```bash
-cd admin
-npm install
-npm run dev
-```
-
-访问 `http://localhost:5174`，演示账号 `admin` / `123456`。`/api` 已代理到 `http://localhost:8081`。
-
-## 启动配送员端
-
-```bash
-cd miniapp
-npm install
-
-# H5 调试
-npm run dev:h5
-
-# 微信小程序：产物在 dist/dev/mp-weixin，用微信开发者工具导入
-npm run dev:mp-weixin
-```
-
-配送员端说明见 `miniapp/README.md`。
-
-## 测试
-
-```bash
-cd backend
-export JAVA_HOME=/opt/homebrew/opt/openjdk@17
-mvn test
-```
-
-测试使用 Testcontainers 启动临时 MySQL，不需要提前建库。
-
-## 接口
-
-| 方法 | 路径 | 说明 |
+| 变量 | 说明 | 默认值 |
 |---|---|---|
-| GET | /api/health | 健康检查 |
-| POST | /api/merchants | 创建商户 |
-| GET | /api/merchants | 商户列表 |
-| GET | /api/merchants/{id} | 商户详情 |
+| `MYSQL_ADDRESS` | 抖音云 MySQL 地址 `host:port` | `127.0.0.1:3306` |
+| `MYSQL_USERNAME` | 数据库用户名 | `root` |
+| `MYSQL_PASSWORD` | 数据库密码 | 空 |
+| `MYSQL_DATABASE` | 库名 | `douyin_pk` |
+| `REDIS_ADDRESS` / `REDIS_PORT` / `REDIS_PASSWORD` | 与游戏服务同一个 Redis | `127.0.0.1:6379` |
+| `PK_ADMIN_TOKEN` | 后台访问 Token，未配置时接口全部拒绝 | `douyin-pk-admin` |
 
-创建示例：
+游戏服务的业务表由 `douyin_pk` 启动时创建；本服务启动时只补一张 `admin_operation_log` 审计表。
+
+## 启动
 
 ```bash
-curl http://localhost:8081/api/health
+cd backend
+mvn spring-boot:run     # http://localhost:8081
 
-curl -X POST http://localhost:8081/api/merchants \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"测试建材商","contactName":"张三","contactPhone":"13800138000"}'
+cd ../admin
+npm install
+npm run dev             # http://localhost:5174，/api 代理到 8081
 ```
 
-## 下一步
+登录页输入 `PK_ADMIN_TOKEN` 的值。
 
-1. 登录鉴权（JWT / Sa-Token）+ 商户成员
-2. MyBatis-Plus 租户插件，`merchant_id` 自动隔离
-3. 商品、客户、仓库
-4. 库存：入库、调拨、流水、锁定
-5. 开单与配送员小程序接口
-6. 送货单/小票打印
+## 功能
+
+- 运营概览：最近对局数、积分池、红蓝胜场
+- 对局数据：列表 + 详情（固定落库的送礼榜 `match_player`）
+- 观众数据：列表 + 详情（累计送礼、段位、送礼明细、历史战绩）
+- 积分补发：`point_account` + `point_ledger` 同事务，`request_id` 幂等
+- 礼物补录：`viewer_gift_record.msg_id` 幂等，同时累加 `viewer_profile` 并同步 Redis 局内榜
+- 数据对账：DB 累计送礼分 vs Redis 局内贡献分
+- 操作日志：所有补发/补录留痕
