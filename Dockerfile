@@ -20,6 +20,9 @@ RUN mvn -B -s settings.xml -f pom.xml clean package -DskipTests
 FROM eclipse-temurin:17-jre
 WORKDIR /opt/application
 COPY --from=backend /opt/build/target/douyin-pk-admin-0.0.1-SNAPSHOT.jar ./app.jar
-EXPOSE 8080
-ENV SERVER_PORT=8080
-CMD ["java", "-jar", "app.jar"]
+# 抖音云固定执行 /opt/application/run.sh
+RUN printf '%s\n' '#!/bin/sh' 'export SERVER_PORT="${PORT:-8000}"' 'exec java -jar /opt/application/app.jar' > /opt/application/run.sh \
+ && chmod +x /opt/application/run.sh
+EXPOSE 8000
+ENV SERVER_PORT=8000
+CMD ["/opt/application/run.sh"]
