@@ -66,6 +66,7 @@ import {
   HomeFilled,
   List,
   Tickets,
+  Trophy,
   User,
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
@@ -84,6 +85,7 @@ const navItems: NavItem[] = [
   { label: '运营概览', path: '/dashboard', icon: HomeFilled },
   { label: '对局数据', path: '/matches', icon: Tickets },
   { label: '观众数据', path: '/viewers', icon: User },
+  { label: '周月榜', path: '/leaderboard', icon: Trophy },
   { label: '积分补发', path: '/points', icon: DataAnalysis },
   { label: '礼物补录', path: '/gifts', icon: Present },
   { label: '操作日志', path: '/operations', icon: List },

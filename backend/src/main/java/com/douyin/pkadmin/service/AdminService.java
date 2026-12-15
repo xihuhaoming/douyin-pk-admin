@@ -127,6 +127,77 @@ public class AdminService {
         return jdbc.queryForList("SELECT * FROM admin_operation_log ORDER BY id DESC LIMIT ?", limit);
     }
 
+    // ---------------------------------------------------------------- 周/月榜
+
+    /**
+     * 周榜 / 月榜百强。
+     *
+     * 周期规则与游戏服务一致：周榜每周五 19:00 清空，月榜每月 1 日 00:00 清空。
+     * 榜单数据由游戏服务累计在 leaderboard_score 表里，按 (period, period_key) 分桶，
+     * 清空即删桶，下一周期自然从零开始。
+     *
+     * 每行同时给出官方积分 points 与送礼积分 gift_score，运营可对照两个口径。
+     */
+    public Map<String, Object> leaderboard(String period, int limit, String anchor) {
+        String key = AdminLeaderboardPeriod.normalizePeriod(period);
+        int size = Math.max(1, Math.min(limit, 100));
+        java.time.LocalDateTime now = AdminLeaderboardPeriod.now();
+        String periodKey = AdminLeaderboardPeriod.periodKey(key, now);
+
+        StringBuilder sql = new StringBuilder("""
+            SELECT user_id, nickname, points, gift_score, anchor, updated_at
+            FROM leaderboard_score
+            WHERE period = ? AND period_key = ?
+            """);
+        List<Object> args = new ArrayList<>();
+        args.add(key);
+        args.add(periodKey);
+        if (anchor != null && !anchor.isBlank()) {
+            sql.append(" AND anchor = ? ");
+            args.add(anchor.trim());
+        }
+        sql.append(" ORDER BY points DESC, gift_score DESC, user_id ASC LIMIT ? ");
+        args.add(size);
+
+        List<Map<String, Object>> rows = jdbc.queryForList(sql.toString(), args.toArray());
+
+        List<Map<String, Object>> items = new ArrayList<>(rows.size());
+        int rank = 1;
+        for (Map<String, Object> row : rows) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("rank", rank++);
+            item.put("user_id", row.get("user_id"));
+            item.put("nickname", row.get("nickname"));
+            item.put("points", row.get("points"));
+            item.put("gift_score", row.get("gift_score"));
+            item.put("anchor", row.get("anchor"));
+            item.put("updated_at", row.get("updated_at"));
+            items.add(item);
+        }
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("period", key);
+        out.put("period_key", periodKey);
+        out.put("from", AdminLeaderboardPeriod.currentStart(key, now).toString().replace('T', ' '));
+        out.put("to", AdminLeaderboardPeriod.currentEnd(key, now).toString().replace('T', ' '));
+        out.put("next_reset_at", AdminLeaderboardPeriod.currentEnd(key, now).toString().replace('T', ' '));
+        out.put("limit", size);
+        out.put("items", items);
+        return out;
+    }
+
+    /** 运营手动清空当前周期榜单。 */
+    public Map<String, Object> resetLeaderboard(String period, String operator) {
+        String key = AdminLeaderboardPeriod.normalizePeriod(period);
+        java.time.LocalDateTime now = AdminLeaderboardPeriod.now();
+        String periodKey = AdminLeaderboardPeriod.periodKey(key, now);
+        int removed = jdbc.update(
+            "DELETE FROM leaderboard_score WHERE period = ? AND period_key = ?", key, periodKey);
+        audit(operator, "LEADERBOARD_RESET", "", "",
+            "period=" + key + ", period_key=" + periodKey + ", removed=" + removed);
+        return Map.of("period", key, "period_key", periodKey, "removed", removed);
+    }
+
     // ---------------------------------------------------------------- 补偿写入
 
     /** 给观众补发积分；requestId 作为幂等键，重复提交只入账一次。 */
@@ -168,10 +239,44 @@ public class AdminService {
             throw new IllegalArgumentException("同一 requestId 已处理，不能重复补发");
         }
 
+        // 补发的官方积分同样计入周榜/月榜，和游戏服务侧口径一致
+        addLeaderboardPoints(userId, nickname, delta, anchor);
+
         audit(operator, "POINTS_ADJUST", userId, anchor,
             "delta=" + delta + ", reason=" + safe(reason) + ", requestId=" + requestId);
         return Map.of("applied", true, "duplicate", false,
             "balance", balance == null ? 0L : balance, "request_id", requestId);
+    }
+
+    /** 官方积分计入当前周榜与月榜的周期桶。 */
+    private void addLeaderboardPoints(
+        String userId, String nickname, long delta, String anchor
+    ) {
+        try {
+            java.time.LocalDateTime now = AdminLeaderboardPeriod.now();
+            String periodKey = AdminLeaderboardPeriod.periodKey(AdminLeaderboardPeriod.PERIOD_WEEK, now);
+            String monthKey = AdminLeaderboardPeriod.periodKey(AdminLeaderboardPeriod.PERIOD_MONTH, now);
+            upsertLeaderboard(AdminLeaderboardPeriod.PERIOD_WEEK, periodKey, userId, nickname, delta, anchor);
+            upsertLeaderboard(AdminLeaderboardPeriod.PERIOD_MONTH, monthKey, userId, nickname, delta, anchor);
+        } catch (Exception e) {
+            System.err.println("[admin] 榜单积分累计失败 user=" + userId + ": " + e.getMessage());
+        }
+    }
+
+    private void upsertLeaderboard(
+        String period, String periodKey, String userId, String nickname, long delta, String anchor
+    ) {
+        jdbc.update("""
+            INSERT INTO leaderboard_score(
+                period, period_key, user_id, nickname, points, gift_score, anchor
+            ) VALUES(?, ?, ?, ?, ?, 0, ?)
+            ON DUPLICATE KEY UPDATE
+                points = points + ?,
+                nickname = CASE WHEN ? = '' THEN nickname ELSE ? END,
+                anchor = CASE WHEN ? = '' THEN anchor ELSE ? END,
+                updated_at = NOW()
+            """, period, periodKey, userId, nickname, delta, anchor,
+            delta, nickname, nickname, anchor, anchor);
     }
 
     /**
@@ -221,11 +326,40 @@ public class AdminService {
             giftScore, safe(anchor), safe(roomId));
 
         boolean redisOk = syncLiveBoard(anchor, openid, team, giftScore);
+        // 补录的送礼积分同样计入周榜/月榜
+        addLeaderboardGiftScore(openid, nickname, giftScore, anchor);
         audit(operator, "GIFT_REPAIR", openid, anchor,
             "msg=" + msgId + ", gift=" + safe(giftName) + " x" + giftCount
                 + ", score=" + giftScore + ", redis=" + redisOk + ", reason=" + safe(reason));
 
         return Map.of("applied", true, "duplicate", false, "msg_id", msgId, "redis_synced", redisOk);
+    }
+
+    /** 送礼积分计入当前周榜与月榜的周期桶。 */
+    private void addLeaderboardGiftScore(
+        String userId, String nickname, long giftScore, String anchor
+    ) {
+        if (giftScore == 0) return;
+        try {
+            java.time.LocalDateTime now = AdminLeaderboardPeriod.now();
+            for (String period : List.of(
+                    AdminLeaderboardPeriod.PERIOD_WEEK, AdminLeaderboardPeriod.PERIOD_MONTH)) {
+                String periodKey = AdminLeaderboardPeriod.periodKey(period, now);
+                jdbc.update("""
+                    INSERT INTO leaderboard_score(
+                        period, period_key, user_id, nickname, points, gift_score, anchor
+                    ) VALUES(?, ?, ?, ?, 0, ?, ?)
+                    ON DUPLICATE KEY UPDATE
+                        gift_score = gift_score + ?,
+                        nickname = CASE WHEN ? = '' THEN nickname ELSE ? END,
+                        anchor = CASE WHEN ? = '' THEN anchor ELSE ? END,
+                        updated_at = NOW()
+                    """, period, periodKey, userId, nickname, giftScore, anchor,
+                    giftScore, nickname, nickname, anchor, anchor);
+            }
+        } catch (Exception e) {
+            System.err.println("[admin] 榜单送礼积分累计失败 user=" + userId + ": " + e.getMessage());
+        }
     }
 
     /** 对账：DB 累计送礼分 vs Redis 局内贡献分（都是“分”，不是十分之一分）。 */

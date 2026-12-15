@@ -84,6 +84,26 @@ export interface OperationRow {
   created_at: string
 }
 
+export interface LeaderboardRow {
+  rank: number
+  user_id: string
+  nickname: string
+  points: number
+  gift_score: number
+  anchor: string
+  updated_at: string
+}
+
+export interface LeaderboardResult {
+  period: string
+  period_key: string
+  from: string
+  to: string
+  next_reset_at: string
+  limit: number
+  items: LeaderboardRow[]
+}
+
 export const api = {
   login: (token: string) =>
     request<{ token: string; displayName: string }>('/auth/login', {
@@ -113,6 +133,15 @@ export const api = {
     request<Record<string, unknown>>('/admin/reconcile' + query({ anchor, openid })),
 
   operations: (limit = 50) => request<OperationRow[]>('/admin/operations' + query({ limit })),
+
+  leaderboard: (params: { period?: string; anchor?: string; limit?: number }) =>
+    request<LeaderboardResult>('/leaderboard' + query(params)),
+
+  resetLeaderboard: (period: string) =>
+    request<{ period: string; period_key: string; removed: number }>(
+      '/leaderboard/reset' + query({ period }),
+      { method: 'POST' },
+    ),
 
   adjustPoints: (body: Record<string, unknown>) =>
     request<Record<string, unknown>>('/admin/points/adjust', {

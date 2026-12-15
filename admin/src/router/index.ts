@@ -50,6 +50,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '积分补发' },
       },
       {
+        path: 'leaderboard',
+        name: 'Leaderboard',
+        component: () => import('@/views/leaderboard/index.vue'),
+        meta: { title: '周月榜' },
+      },
+      {
         path: 'gifts',
         name: 'Gifts',
         component: () => import('@/views/gifts/index.vue'),

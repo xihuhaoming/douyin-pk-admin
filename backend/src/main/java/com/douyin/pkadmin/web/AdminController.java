@@ -97,6 +97,37 @@ public class AdminController {
         return ApiResponse.ok(service.operations(clamp(limit, 1, 200)));
     }
 
+    // ---------------------------------------------------------------- 周/月榜
+
+    /**
+     * 周榜 / 月榜百强。周榜每周五 19:00 清空，月榜每月 1 日 00:00 清空。
+     * 每行同时给出官方积分 points 与送礼积分 gift_score。
+     */
+    @GetMapping("/leaderboard")
+    public ApiResponse<Object> leaderboard(
+        @RequestParam(defaultValue = "week") String period,
+        @RequestParam(defaultValue = "100") int limit,
+        @RequestParam(defaultValue = "") String anchor
+    ) {
+        try {
+            return ApiResponse.ok(service.leaderboard(period, clamp(limit, 1, 100), anchor));
+        } catch (Exception e) {
+            return ApiResponse.fail(500, "榜单读取失败: " + e.getMessage());
+        }
+    }
+
+    @PostMapping("/leaderboard/reset")
+    public ApiResponse<Object> resetLeaderboard(
+        @RequestParam(defaultValue = "week") String period,
+        @RequestParam(defaultValue = "") String operator
+    ) {
+        try {
+            return ApiResponse.ok(service.resetLeaderboard(period, operator));
+        } catch (Exception e) {
+            return ApiResponse.fail(500, "榜单清空失败: " + e.getMessage());
+        }
+    }
+
     // ---------------------------------------------------------------- 补偿写入
 
     @PostMapping("/admin/points/adjust")
