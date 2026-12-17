@@ -1,5 +1,10 @@
 server:
   port: ${SERVER_PORT:8081}
+  # 抖音云外网访问单响应包体上限 1MB；gzip 压缩静态资源后传输体积远低于该限制
+  compression:
+    enabled: true
+    mime-types: text/html,text/css,application/javascript,application/json
+    min-response-size: 2KB
 
 spring:
   application:
