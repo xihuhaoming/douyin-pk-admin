@@ -6,6 +6,7 @@ spring:
     name: douyin-pk-admin
   config:
     import: optional:file:./.env.properties
+  # Flyway 依赖已从 pom.xml 移除；此开关仅用于防止未来误引入后再次自动启用
   flyway:
     enabled: false
   datasource:

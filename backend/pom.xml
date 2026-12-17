@@ -45,14 +45,8 @@
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
         </dependency>
-        <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.flywaydb</groupId>
-            <artifactId>flyway-mysql</artifactId>
-        </dependency>
+        <!-- 不使用 Flyway：表结构由 douyin_pk 游戏服务与 AdminSchemaInitializer 的幂等 DDL 维护。
+             保留依赖会让 Spring Boot 自动开启 Flyway，导致对已有数据的库因缺少 history 表而启动失败。 -->
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
