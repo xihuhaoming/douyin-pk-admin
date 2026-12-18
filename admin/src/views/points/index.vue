@@ -2,12 +2,12 @@
   <div class="page">
     <div class="page-head">
       <h1>积分补发</h1>
-      <p class="sub">先查余额与流水，再按 requestId 幂等补发；重复提交不会重复入账。</p>
+      <p class="sub">输入观众 openid 查询余额与流水，填写积分变动即可补发；幂等键自动生成。</p>
     </div>
 
     <section class="card">
       <div class="row">
-        <el-input v-model="userId" placeholder="观众 openid" style="width: 260px" />
+        <el-input v-model="userId" placeholder="观众 openid" style="width: 260px" @keyup.enter="query" />
         <el-button type="primary" :loading="loading" @click="query">查询</el-button>
         <div v-if="account.exists !== false" class="balance">
           当前余额：<strong>{{ account.balance }}</strong>
@@ -29,20 +29,25 @@
     <section class="card">
       <h2>补发积分</h2>
       <el-form :model="form" label-width="100px" style="max-width: 620px">
-        <el-form-item label="观众 openid"><el-input v-model="form.user_id" /></el-form-item>
+        <el-form-item label="观众 openid">
+          <el-input v-model="form.user_id" placeholder="粘贴观众 openid" @blur="fillNickname" />
+        </el-form-item>
         <el-form-item label="积分变动">
           <el-input-number v-model="form.delta" :step="1" style="width: 200px" />
-          <span class="hint">负数表示扣回</span>
+          <span class="hint">正数补发，负数扣回</span>
         </el-form-item>
-        <el-form-item label="幂等键">
-          <el-input v-model="form.request_id" placeholder="例如：补发-20261214-u1-1" />
+        <el-form-item label="观众昵称">
+          <el-input v-model="form.nickname" readonly placeholder="输入观众 openid 后自动带出" />
         </el-form-item>
-        <el-form-item label="原因"><el-input v-model="form.reason" placeholder="例如：礼物丢失补发" /></el-form-item>
-        <el-form-item label="主播 openid"><el-input v-model="form.anchor" /></el-form-item>
-        <el-form-item label="操作人"><el-input v-model="form.operator" placeholder="运营账号" /></el-form-item>
-        <el-form-item label="昵称"><el-input v-model="form.nickname" /></el-form-item>
+        <el-form-item label="原因">
+          <el-input v-model="form.reason" placeholder="例如：礼物丢失补发（选填）" />
+        </el-form-item>
+        <el-form-item label="操作人">
+          <el-input v-model="form.operator" placeholder="运营账号（选填）" />
+        </el-form-item>
         <el-form-item>
           <el-button type="primary" :loading="submitting" @click="submit">确认补发</el-button>
+          <span class="hint">幂等键由系统自动生成，无需填写主播 openid</span>
         </el-form-item>
       </el-form>
     </section>
@@ -73,12 +78,46 @@ const form = reactive({
   nickname: '',
 })
 
+function newRequestId() {
+  return `admin-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+async function fetchViewerNickname(uid: string): Promise<string> {
+  try {
+    const viewer = await api.viewerDetail(uid)
+    return String(viewer.nickname || '').trim()
+  } catch {
+    try {
+      const acc = await api.pointAccount(uid)
+      return String(acc.nickname || '').trim()
+    } catch {
+      return ''
+    }
+  }
+}
+
+async function fillNickname() {
+  const uid = form.user_id.trim()
+  form.user_id = uid
+  if (!uid) {
+    form.nickname = ''
+    return
+  }
+  form.nickname = await fetchViewerNickname(uid)
+}
+
 async function query() {
-  if (!userId.value.trim()) return
+  if (!userId.value.trim()) {
+    ElMessage.warning('请输入观众 openid')
+    return
+  }
+  const uid = userId.value.trim()
+  form.user_id = uid
   loading.value = true
   try {
-    account.value = await api.pointAccount(userId.value.trim())
-    history.value = await api.pointHistory(userId.value.trim())
+    account.value = await api.pointAccount(uid)
+    history.value = await api.pointHistory(uid)
+    await fillNickname()
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '查询失败')
   } finally {
@@ -87,19 +126,24 @@ async function query() {
 }
 
 async function submit() {
-  if (!form.user_id.trim() || !form.request_id.trim() || form.delta === 0) {
-    ElMessage.warning('openid、幂等键和积分变动必填')
+  const uid = form.user_id.trim()
+  if (!uid || form.delta === 0) {
+    ElMessage.warning('请填写观众 openid 和积分变动')
     return
   }
+  form.user_id = uid
+  form.anchor = ''
+  if (!form.request_id) form.request_id = newRequestId()
   submitting.value = true
   try {
     const result = await api.adjustPoints(form)
     if (result.duplicate) {
-      ElMessage.warning('该幂等键已处理，未重复入账')
+      ElMessage.warning('本次补发已处理，未重复入账')
     } else {
       ElMessage.success(`补发成功，当前余额 ${result.balance}`)
     }
-    userId.value = form.user_id
+    form.request_id = ''
+    userId.value = uid
     await query()
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '补发失败')

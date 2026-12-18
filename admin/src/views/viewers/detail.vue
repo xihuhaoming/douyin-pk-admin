@@ -86,8 +86,8 @@ h1 { margin: 8px 0 0; font-size: 24px; font-weight: 800; color: #111827; }
 .card { padding: 18px; background: #fff; border: 1px solid #eceef2; border-radius: 12px; display: flex; flex-direction: column; gap: 8px; }
 .card span { font-size: 12px; color: #8f8a86; }
 .card strong { font-size: 16px; color: #111827; }
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.two-col { display: grid; grid-template-columns: 1fr; gap: 16px; }
 .table-card { padding: 20px; background: #fff; border: 1px solid #eceef2; border-radius: 12px; }
 h2 { margin: 0 0 16px; font-size: 15px; font-weight: 700; color: #111827; }
-@media (max-width: 1200px) { .two-col { grid-template-columns: 1fr; } .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1200px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
