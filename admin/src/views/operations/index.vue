@@ -7,7 +7,9 @@
 
     <el-table :data="rows" v-loading="loading" style="width: 100%">
       <el-table-column prop="id" label="ID" width="80" />
-      <el-table-column prop="created_at" label="时间" min-width="165" />
+      <el-table-column prop="created_at" label="时间" min-width="165">
+        <template #default="{ row }">{{ formatTime(row.created_at) }}</template>
+      </el-table-column>
       <el-table-column prop="operator" label="操作人" min-width="120" />
       <el-table-column label="动作" width="140">
         <template #default="{ row }">
@@ -27,6 +29,7 @@
 import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { api, type OperationRow } from '@/api'
+import { formatTime } from '@/utils/time'
 
 const loading = ref(false)
 const rows = ref<OperationRow[]>([])

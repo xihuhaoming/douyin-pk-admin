@@ -39,9 +39,11 @@ public class AdminService {
             FROM match_record
             """ + (anchor == null || anchor.isBlank() ? "" : " WHERE anchor_open_id = ?")
             + " ORDER BY ended_at DESC LIMIT ?";
-        return anchor == null || anchor.isBlank()
+        List<Map<String, Object>> rows = anchor == null || anchor.isBlank()
             ? jdbc.queryForList(sql, limit)
             : jdbc.queryForList(sql, anchor, limit);
+        fillAnchorNicknames(rows);
+        return rows;
     }
 
     public Map<String, Object> matchDetail(String matchId) {
@@ -52,11 +54,37 @@ public class AdminService {
             """, matchId);
         if (rows.isEmpty()) return null;
         Map<String, Object> out = new LinkedHashMap<>(rows.get(0));
+        fillAnchorNicknames(List.of(out));
         out.put("players", jdbc.queryForList("""
             SELECT openid, nickname, team, score, rank_no
             FROM match_player WHERE match_id = ? ORDER BY rank_no ASC, id ASC
             """, matchId));
         return out;
+    }
+
+    /** 主播昵称由游戏服务在 start_game 时写入 Redis pk:anchor_nick:<anchor_open_id>。 */
+    private void fillAnchorNicknames(List<Map<String, Object>> rows) {
+        if (rows == null || rows.isEmpty()) return;
+        try {
+            Map<String, String> cache = new LinkedHashMap<>();
+            for (Map<String, Object> row : rows) {
+                Object raw = row.get("anchor_open_id");
+                String anchor = raw == null ? "" : raw.toString().trim();
+                if (anchor.isEmpty()) {
+                    row.put("anchor_nickname", "");
+                    continue;
+                }
+                String nickname = cache.get(anchor);
+                if (nickname == null) {
+                    String value = redis.opsForValue().get("pk:anchor_nick:" + anchor);
+                    nickname = value == null ? "" : value.trim();
+                    cache.put(anchor, nickname);
+                }
+                row.put("anchor_nickname", nickname);
+            }
+        } catch (Exception e) {
+            System.err.println("[admin] 读取主播昵称失败: " + e.getMessage());
+        }
     }
 
     public List<Map<String, Object>> viewers(String keyword, String anchor, int limit) {

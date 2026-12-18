@@ -10,7 +10,7 @@
 
     <div class="stats-grid">
       <div class="stat-card" v-for="stat in stats" :key="stat.label">
-        <div class="stat-label">{{ stat.label }}</div>
+        <div class="stat-label" :class="stat.tone">{{ stat.label }}</div>
         <div class="stat-value">{{ stat.value }}</div>
         <div class="stat-delta">{{ stat.delta }}</div>
       </div>
@@ -30,13 +30,19 @@
         <el-table-column prop="anchor_open_id" label="主播" min-width="140" />
         <el-table-column prop="winner" label="胜方" width="90">
           <template #default="{ row }">
-            <el-tag :type="row.winner === 'red' ? 'danger' : 'primary'" effect="plain" size="small">
+            <el-tag
+              :class="row.winner === 'red' ? 'side-tag-red' : row.winner === 'blue' ? 'side-tag-blue' : ''"
+              effect="plain"
+              size="small"
+            >
               {{ row.winner === 'red' ? '红方' : row.winner === 'blue' ? '蓝方' : '-' }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="pool_score" label="积分池" width="110" />
-        <el-table-column prop="ended_at" label="结束时间" min-width="170" />
+        <el-table-column prop="ended_at" label="结束时间" min-width="170">
+          <template #default="{ row }">{{ formatTime(row.ended_at) }}</template>
+        </el-table-column>
       </el-table>
     </section>
   </div>
@@ -47,27 +53,31 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { api, type MatchRow } from '@/api'
+import { formatTime } from '@/utils/time'
 
 const router = useRouter()
 const loading = ref(false)
 const matches = ref<MatchRow[]>([])
 
 const stats = computed(() => [
-  { label: '对局总数', value: String(matches.value.length), delta: '最近 10 场' },
+  { label: '对局总数', value: String(matches.value.length), delta: '最近 10 场', tone: '' },
   {
     label: '累计积分池',
     value: matches.value.reduce((sum, row) => sum + Number(row.pool_score || 0), 0).toFixed(0),
     delta: '最近 10 场合计',
+    tone: '',
   },
   {
     label: '红方胜场',
     value: String(matches.value.filter((row) => row.winner === 'red').length),
     delta: '最近 10 场',
+    tone: 'text-red-side',
   },
   {
     label: '蓝方胜场',
     value: String(matches.value.filter((row) => row.winner === 'blue').length),
     delta: '最近 10 场',
+    tone: 'text-blue-side',
   },
 ])
 

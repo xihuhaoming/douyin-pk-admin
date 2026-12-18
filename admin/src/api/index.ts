@@ -42,6 +42,7 @@ function query(params: Record<string, string | number | undefined>): string {
 export interface MatchRow {
   match_id: string
   anchor_open_id: string
+  anchor_nickname: string
   room_id: string
   red_score: number
   blue_score: number

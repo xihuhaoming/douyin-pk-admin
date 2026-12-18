@@ -27,7 +27,9 @@
           <el-table-column prop="gift_count" label="数量" width="80" />
           <el-table-column prop="gift_score" label="积分" width="90" />
           <el-table-column prop="anchor" label="主播" min-width="130" />
-          <el-table-column prop="created_at" label="时间" min-width="165" />
+          <el-table-column prop="created_at" label="时间" min-width="165">
+            <template #default="{ row }">{{ formatTime(row.created_at) }}</template>
+          </el-table-column>
         </el-table>
       </section>
 
@@ -37,8 +39,16 @@
           <el-table-column prop="match_id" label="对局" min-width="160" />
           <el-table-column prop="rank_no" label="名次" width="80" />
           <el-table-column prop="score" label="贡献" width="90" />
-          <el-table-column prop="winner" label="胜方" width="80" />
-          <el-table-column prop="ended_at" label="结束时间" min-width="160" />
+          <el-table-column prop="winner" label="胜方" width="80">
+            <template #default="{ row }">
+              <span :class="row.winner === 'red' ? 'text-red-side' : row.winner === 'blue' ? 'text-blue-side' : ''">
+                {{ row.winner === 'red' ? '红方' : row.winner === 'blue' ? '蓝方' : '-' }}
+              </span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="ended_at" label="结束时间" min-width="160">
+            <template #default="{ row }">{{ formatTime(row.ended_at) }}</template>
+          </el-table-column>
         </el-table>
       </section>
     </div>
@@ -50,6 +60,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { api } from '@/api'
+import { formatTime } from '@/utils/time'
 
 const route = useRoute()
 const router = useRouter()

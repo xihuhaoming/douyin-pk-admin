@@ -18,7 +18,9 @@
       <el-table-column prop="total_score" label="累计积分" width="110" />
       <el-table-column prop="win_points" label="胜点" width="90" />
       <el-table-column prop="balance" label="积分余额" width="110" />
-      <el-table-column prop="last_seen_at" label="最近活跃" min-width="165" />
+      <el-table-column prop="last_seen_at" label="最近活跃" min-width="165">
+        <template #default="{ row }">{{ formatTime(row.last_seen_at) }}</template>
+      </el-table-column>
     </el-table>
   </div>
 </template>
@@ -28,6 +30,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { api, type ViewerRow } from '@/api'
+import { formatTime } from '@/utils/time'
 
 const router = useRouter()
 const loading = ref(false)

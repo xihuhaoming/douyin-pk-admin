@@ -40,7 +40,9 @@
         <el-table-column prop="anchor" label="主播" min-width="160">
           <template #default="{ row }">{{ row.anchor || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="updated_at" label="最近累计" min-width="170" />
+        <el-table-column prop="updated_at" label="最近累计" min-width="170">
+          <template #default="{ row }">{{ formatTime(row.updated_at) }}</template>
+        </el-table-column>
         <template #empty>
           <div class="empty">
             本周期还没有积分记录。周榜每周五 19:00 清空，月榜每月 1 日 00:00 清空。
@@ -60,6 +62,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { api, type LeaderboardResult, type LeaderboardRow } from '@/api'
+import { formatTime } from '@/utils/time'
 
 const loading = ref(false)
 const resetting = ref(false)

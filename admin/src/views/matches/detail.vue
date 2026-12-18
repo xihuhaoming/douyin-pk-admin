@@ -10,9 +10,19 @@
 
     <div class="cards">
       <div class="card"><span>主播</span><strong>{{ detail?.anchor_open_id || '-' }}</strong></div>
-      <div class="card"><span>红方 / 蓝方</span><strong>{{ detail?.red_score }} / {{ detail?.blue_score }}</strong></div>
+      <div class="card">
+        <span><span class="text-red-side">红方</span> / <span class="text-blue-side">蓝方</span></span>
+        <strong>
+          <span class="text-red-side">{{ detail?.red_score }}</span> / <span class="text-blue-side">{{ detail?.blue_score }}</span>
+        </strong>
+      </div>
       <div class="card"><span>积分池</span><strong>{{ detail?.pool_score }}</strong></div>
-      <div class="card"><span>胜方</span><strong>{{ detail?.winner === 'red' ? '红方' : '蓝方' }}</strong></div>
+      <div class="card">
+        <span>胜方</span>
+        <strong :class="detail?.winner === 'red' ? 'text-red-side' : 'text-blue-side'">
+          {{ detail?.winner === 'red' ? '红方' : '蓝方' }}
+        </strong>
+      </div>
     </div>
 
     <section class="table-card">
@@ -23,7 +33,11 @@
         <el-table-column prop="nickname" label="昵称" min-width="140" />
         <el-table-column label="阵营" width="90">
           <template #default="{ row }">
-            <el-tag :type="row.team === 'red' ? 'danger' : 'primary'" effect="plain" size="small">
+            <el-tag
+              :class="row.team === 'red' ? 'side-tag-red' : 'side-tag-blue'"
+              effect="plain"
+              size="small"
+            >
               {{ row.team === 'red' ? '红' : '蓝' }}
             </el-tag>
           </template>

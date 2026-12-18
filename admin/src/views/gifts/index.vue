@@ -33,8 +33,12 @@
         <el-form-item label="礼物积分"><el-input-number v-model="form.gift_score" :min="0" /></el-form-item>
         <el-form-item label="阵营">
           <el-select v-model="form.team" style="width: 160px">
-            <el-option label="红方" value="red" />
-            <el-option label="蓝方" value="blue" />
+            <el-option label="红方" value="red">
+              <span class="text-red-side">红方</span>
+            </el-option>
+            <el-option label="蓝方" value="blue">
+              <span class="text-blue-side">蓝方</span>
+            </el-option>
           </el-select>
         </el-form-item>
         <el-form-item label="补录原因"><el-input v-model="form.reason" placeholder="例如：平台回调丢失" /></el-form-item>

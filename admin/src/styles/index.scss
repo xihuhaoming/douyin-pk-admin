@@ -15,6 +15,35 @@
   --el-text-color-secondary: #6b7280;
   --el-bg-color: #ffffff;
   --el-bg-color-page: #f7f8fa;
+  /* 红方：夕阳红；蓝方：天蓝 */
+  --pk-red: #e8613c;
+  --pk-red-bg: #fdf0ea;
+  --pk-red-border: #f4c0ae;
+  --pk-blue: #2ea8e6;
+  --pk-blue-bg: #eaf6fd;
+  --pk-blue-border: #b0dcf3;
+}
+
+.text-red-side {
+  color: var(--pk-red);
+}
+
+.text-blue-side {
+  color: var(--pk-blue);
+}
+
+.el-tag.side-tag-red,
+.el-tag.side-tag-red.el-tag--plain {
+  --el-tag-text-color: var(--pk-red);
+  --el-tag-bg-color: var(--pk-red-bg);
+  --el-tag-border-color: var(--pk-red-border);
+}
+
+.el-tag.side-tag-blue,
+.el-tag.side-tag-blue.el-tag--plain {
+  --el-tag-text-color: var(--pk-blue);
+  --el-tag-bg-color: var(--pk-blue-bg);
+  --el-tag-border-color: var(--pk-blue-border);
 }
 
 * {

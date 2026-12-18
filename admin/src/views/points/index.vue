@@ -15,7 +15,9 @@
       </div>
 
       <el-table :data="history" style="width: 100%" max-height="320">
-        <el-table-column prop="created_at" label="时间" min-width="165" />
+        <el-table-column prop="created_at" label="时间" min-width="165">
+          <template #default="{ row }">{{ formatTime(row.created_at) }}</template>
+        </el-table-column>
         <el-table-column prop="delta" label="变动" width="100" />
         <el-table-column prop="balance_after" label="变动后" width="110" />
         <el-table-column prop="source" label="来源" width="100" />
@@ -52,6 +54,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { api } from '@/api'
+import { formatTime } from '@/utils/time'
 
 const route = useRoute()
 const userId = ref('')
